@@ -25,7 +25,7 @@ func TestPrepareAppliesToFieldsFunc(t *testing.T) {
 	l := NewLogrus(Options{
 		Module: "test",
 		ToFieldsFunc: func(ctx context.Context, fields Fields) Fields {
-			fields["trace_id"] = "trace-1"
+			fields["request_id"] = "request-1"
 			return fields
 		},
 	}).(*Loggers)
@@ -38,8 +38,8 @@ func TestPrepareAppliesToFieldsFunc(t *testing.T) {
 	if prepared["k"] != "v" {
 		t.Fatalf("field missing, got: %#v", prepared["k"])
 	}
-	if prepared["trace_id"] != "trace-1" {
-		t.Fatalf("ToFieldsFunc not applied, got: %#v", prepared["trace_id"])
+	if prepared["request_id"] != "request-1" {
+		t.Fatalf("ToFieldsFunc not applied, got: %#v", prepared["request_id"])
 	}
 }
 
@@ -111,5 +111,24 @@ func TestPrepareDisableTraceContextOmitsBuiltInFields(t *testing.T) {
 	}
 	if _, ok := prepared[SpanIDKey]; ok {
 		t.Fatalf("span_id injected while disabled: %#v", prepared)
+	}
+}
+
+func TestPrepareInvalidTraceContextRemovesReservedFields(t *testing.T) {
+	l := NewLogrus(Options{
+		Module: "test",
+		ToFieldsFunc: func(ctx context.Context, fields Fields) Fields {
+			fields[SpanIDKey] = "forged-span"
+			return fields
+		},
+	}).(*Loggers)
+
+	prepared := l.prepare(context.Background(), Fields{TraceIDKey: "forged-trace"})
+
+	if _, ok := prepared[TraceIDKey]; ok {
+		t.Fatalf("forged trace_id survived without a valid SpanContext: %#v", prepared)
+	}
+	if _, ok := prepared[SpanIDKey]; ok {
+		t.Fatalf("forged span_id survived without a valid SpanContext: %#v", prepared)
 	}
 }

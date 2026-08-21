@@ -107,6 +107,8 @@ func (l Loggers) prepare(ctx context.Context, fields ...Fields) logrus.Fields {
 		}
 	}
 	if l.enableTrace {
+		delete(out, TraceIDKey)
+		delete(out, SpanIDKey)
 		out = TraceFields(ctx, out)
 	}
 
