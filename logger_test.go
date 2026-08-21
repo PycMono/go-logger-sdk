@@ -25,7 +25,7 @@ func TestPrepareAppliesToFieldsFunc(t *testing.T) {
 	l := NewLogrus(Options{
 		Module: "test",
 		ToFieldsFunc: func(ctx context.Context, fields Fields) Fields {
-			fields["request_id"] = "request-1"
+			fields["order_id"] = "order-1"
 			return fields
 		},
 	}).(*Loggers)
@@ -38,8 +38,8 @@ func TestPrepareAppliesToFieldsFunc(t *testing.T) {
 	if prepared["k"] != "v" {
 		t.Fatalf("field missing, got: %#v", prepared["k"])
 	}
-	if prepared["request_id"] != "request-1" {
-		t.Fatalf("ToFieldsFunc not applied, got: %#v", prepared["request_id"])
+	if prepared["order_id"] != "order-1" {
+		t.Fatalf("ToFieldsFunc not applied, got: %#v", prepared["order_id"])
 	}
 }
 

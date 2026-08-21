@@ -78,22 +78,27 @@ logsdk.Info(ctx, "query ok",
 - `LogFormat string`：日志格式，`"text"` 或 `"json"`（默认走 JSON 分支）
 - `Module string`：固定注入到每条日志的 `module` 字段
 - `ToFieldsFunc ToFieldsFunc`：从 `context.Context` 注入/加工字段
+- `DisableTraceContext bool`：关闭内置 OTel `trace_id`/`span_id` 注入；默认开启
 
-`ToFieldsFunc` 例子：
+默认情况下，logger 从 `context.Context` 中的标准 OTel `SpanContext` 读取
+`trace_id` 和 `span_id`。无有效 SpanContext 时不写这两个字段：
 
 ```go
-type traceKey struct{}
+tracer := otel.Tracer("order-service")
+ctx, span := tracer.Start(context.Background(), "create-order")
+defer span.End()
 
 logger := logsdk.NewLogrus(logsdk.Options{
-	Module: "gateway",
-	ToFieldsFunc: func(ctx context.Context, fields logsdk.Fields) logsdk.Fields {
-		if traceID, ok := ctx.Value(traceKey{}).(string); ok && traceID != "" {
-			fields["trace_id"] = traceID
-		}
-		return fields
-	},
+	Module: "order-service",
 })
+logger.Info(ctx, "creating order")
 ```
+
+内置注入在用户 `ToFieldsFunc` 之后执行，因此 `trace_id` 和 `span_id` 是保留字段，
+用户函数无法伪造或覆盖。若确实需要完全自定义这两个字段，必须设置
+`DisableTraceContext: true`，再通过 `ToFieldsFunc` 自行处理。
+
+`TraceFields(ctx, fields)` 可供自定义 Logger 实现复用；`fields == nil` 时会按需创建 map。
 
 ## Panic 用法
 
