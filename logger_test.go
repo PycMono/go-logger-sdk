@@ -42,3 +42,74 @@ func TestPrepareAppliesToFieldsFunc(t *testing.T) {
 		t.Fatalf("ToFieldsFunc not applied, got: %#v", prepared["trace_id"])
 	}
 }
+
+func TestPrepareInjectsTraceContextByDefault(t *testing.T) {
+	ctx, sc := testTraceContext()
+	l := NewLogrus(Options{Module: "test"}).(*Loggers)
+
+	prepared := l.prepare(ctx)
+
+	if prepared[TraceIDKey] != sc.TraceID().String() {
+		t.Fatalf("trace_id = %v, want %s", prepared[TraceIDKey], sc.TraceID())
+	}
+	if prepared[SpanIDKey] != sc.SpanID().String() {
+		t.Fatalf("span_id = %v, want %s", prepared[SpanIDKey], sc.SpanID())
+	}
+}
+
+func TestPrepareTraceContextOverridesCustomFields(t *testing.T) {
+	ctx, sc := testTraceContext()
+	l := NewLogrus(Options{
+		Module: "test",
+		ToFieldsFunc: func(ctx context.Context, fields Fields) Fields {
+			fields[TraceIDKey] = "custom-trace"
+			fields[SpanIDKey] = "custom-span"
+			return fields
+		},
+	}).(*Loggers)
+
+	prepared := l.prepare(ctx)
+
+	if prepared[TraceIDKey] != sc.TraceID().String() {
+		t.Fatalf("trace_id = %v, want reserved value %s", prepared[TraceIDKey], sc.TraceID())
+	}
+	if prepared[SpanIDKey] != sc.SpanID().String() {
+		t.Fatalf("span_id = %v, want reserved value %s", prepared[SpanIDKey], sc.SpanID())
+	}
+}
+
+func TestPrepareDisableTraceContextPreservesCustomFields(t *testing.T) {
+	ctx, _ := testTraceContext()
+	l := NewLogrus(Options{
+		Module:              "test",
+		DisableTraceContext: true,
+		ToFieldsFunc: func(ctx context.Context, fields Fields) Fields {
+			fields[TraceIDKey] = "custom-trace"
+			fields[SpanIDKey] = "custom-span"
+			return fields
+		},
+	}).(*Loggers)
+
+	prepared := l.prepare(ctx)
+
+	if prepared[TraceIDKey] != "custom-trace" || prepared[SpanIDKey] != "custom-span" {
+		t.Fatalf("custom trace fields changed while disabled: %#v", prepared)
+	}
+}
+
+func TestPrepareDisableTraceContextOmitsBuiltInFields(t *testing.T) {
+	ctx, _ := testTraceContext()
+	l := NewLogrus(Options{
+		Module:              "test",
+		DisableTraceContext: true,
+	}).(*Loggers)
+
+	prepared := l.prepare(ctx)
+
+	if _, ok := prepared[TraceIDKey]; ok {
+		t.Fatalf("trace_id injected while disabled: %#v", prepared)
+	}
+	if _, ok := prepared[SpanIDKey]; ok {
+		t.Fatalf("span_id injected while disabled: %#v", prepared)
+	}
+}

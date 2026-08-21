@@ -12,6 +12,7 @@ type Loggers struct {
 	logger       *logrus.Logger
 	module       string
 	toFieldsFunc ToFieldsFunc
+	enableTrace  bool
 }
 
 // newLogger 创建新的logger
@@ -46,7 +47,7 @@ func newLogger(logFormat string) *logrus.Logger {
 // NewLogrus 日志初始化
 func NewLogrus(opts Options) Logger {
 	toFieldsFunc := opts.ToFieldsFunc
-	if toFieldsFunc == nil {
+	if toFieldsFunc == nil && !opts.DisableTraceContext {
 		toFieldsFunc = DefaultToFieldsFunc
 	}
 
@@ -54,6 +55,7 @@ func NewLogrus(opts Options) Logger {
 		logger:       newLogger(opts.LogFormat),
 		module:       opts.Module,
 		toFieldsFunc: toFieldsFunc,
+		enableTrace:  !opts.DisableTraceContext,
 	}
 	return l
 }
@@ -99,8 +101,13 @@ func (l Loggers) prepare(ctx context.Context, fields ...Fields) logrus.Fields {
 		}
 	}
 
-	if injected := l.toFieldsFunc(ctx, out); injected != nil {
-		out = injected
+	if l.toFieldsFunc != nil {
+		if injected := l.toFieldsFunc(ctx, out); injected != nil {
+			out = injected
+		}
+	}
+	if l.enableTrace {
+		out = TraceFields(ctx, out)
 	}
 
 	prepared := make(logrus.Fields, len(out))

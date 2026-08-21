@@ -7,10 +7,30 @@ import (
 	"time"
 
 	"github.com/go-errors/errors"
+	"go.opentelemetry.io/otel/trace"
+)
+
+const (
+	TraceIDKey = "trace_id"
+	SpanIDKey  = "span_id"
 )
 
 // Fields fields
 type Fields map[string]interface{}
+
+// TraceFields injects trace correlation fields from the OTel SpanContext in ctx.
+func TraceFields(ctx context.Context, fields Fields) Fields {
+	sc := trace.SpanContextFromContext(ctx)
+	if !sc.IsValid() {
+		return fields
+	}
+	if fields == nil {
+		fields = make(Fields, 2)
+	}
+	fields[TraceIDKey] = sc.TraceID().String()
+	fields[SpanIDKey] = sc.SpanID().String()
+	return fields
+}
 
 // N 构建Fields对象
 func N() Fields {
@@ -84,8 +104,7 @@ func (f Fields) format() Fields {
 
 // DefaultToFieldsFunc 默认注入器
 func DefaultToFieldsFunc(ctx context.Context, fields Fields) Fields {
-	// todo 补充ctx 获取上线文信息操作
-	return fields
+	return TraceFields(ctx, fields)
 }
 
 // ToFieldsFunc 从ctx中获取字段并且整合fields字段
