@@ -9,6 +9,7 @@ require (
 )
 
 require (
+	github.com/PycMono/go-error-sdk v1.1.1
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	go.opentelemetry.io/otel v1.45.0 // indirect
 	golang.org/x/sys v0.8.0 // indirect

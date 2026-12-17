@@ -2,9 +2,10 @@ package logsdk
 
 import (
 	"context"
-	"fmt"
 	"runtime/debug"
 	"sync/atomic"
+
+	errorsdk "github.com/PycMono/go-error-sdk"
 )
 
 type loggerHolder struct {
@@ -62,7 +63,7 @@ func Fatal(ctx context.Context, message string, fields ...Fields) {
 // Panic panic 日志，调用此方法后会触发panic捕获并且打印日志，外部无需再次捕获Panic 若未触发Panic不会打印日志
 func Panic(ctx context.Context) {
 	if err := recover(); err != nil {
-		er := fmt.Errorf("[panic error] %+v", err)
+		er := errorsdk.NewSysError(errorsdk.CodeUnknown, "应用触发Panic: %+v").Params(err)
 		logger := defaultLogger.Load().logger
 		logger.Panic(ctx, "应用触发Panic", Err(er), Any("stack", debug.Stack()))
 	}
