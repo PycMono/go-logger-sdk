@@ -124,3 +124,10 @@ func run(ctx context.Context) {
 
 - `Warn` 会按 warning 级别输出。
 - 每条日志默认包含 `caller` 与 `module` 字段。
+
+
+## AI 开发规范
+
+根目录 [AGENTS.md](AGENTS.md) 是本仓库唯一权威 AI 规范；`CLAUDE.md` 通过 `@AGENTS.md`、`GEMINI.md` 通过 `@./AGENTS.md` 自动加载，Codex/OpenCode 直接读取 `AGENTS.md`。
+
+只要修改了本 SDK 的代码、配置、错误码、依赖版本或文档，AI 必须主动提醒并检查是否需要同步更新 `/Users/allen/projects/work/github/go-framework` 的 `go.mod`、`README.md`、`AGENTS.md`、`internal/convention` 规则测试与驱动接入代码。
